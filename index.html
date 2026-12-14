@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brawlhalla — Pesquisa de Matchups de Armas (BPC)</title>
+  <meta name="description" content="Classifique as matchups boas e ruins de cada uma das 15 armas do Brawlhalla e envie o resultado em 1 clique!" />
+  <meta property="og:title" content="Brawlhalla — Pesquisa de Matchups de Armas (15 Armas)" />
+  <meta property="og:description" content="Preencha rapidamente as matchups boas (+1/+2) e ruins (-1/-2) de cada arma e copie o resultado pro Discord." />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <style>
+    :root {
+      --bg: #08111c;
+      --panel: #0f1f30;
+      --panel-2: #14283d;
+      --border: #284664;
+      --text: #eef6ff;
+      --muted: #8faac4;
+      --gold: #ffd700;
+      --cyan: #7ae4e7;
+      --good2: #10b981;
+      --good1: #4ade80;
+      --even: #64748b;
+      --bad1: #fb923c;
+      --bad2: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #132c45 0%, #09131f 55%, #060c14 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 14px 60px;
+    }
+    .container { max-width: 1220px; margin: 0 auto; }
+    .header {
+      background: linear-gradient(135deg, #12283e, #0c1a28);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #09131f;
+      background: var(--gold);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 24px; font-weight: 900; letter-spacing: 0.3px; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 4px; max-width: 760px; line-height: 1.45; }
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #1f3952;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--cyan); letter-spacing: 0.6px; }
+    .field input, .field select {
+      background: #091420;
+      border: 1.5px solid #2a4866;
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      min-width: 170px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--gold); }
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0a1724;
+      border: 1.5px solid #264360;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      margin-top: 14px;
+    }
+    .toggle-wrap input { accent-color: var(--gold); width: 16px; height: 16px; cursor: pointer; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-left: auto;
+      margin-top: 14px;
+    }
+    .btn {
+      border: 1.5px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn:hover { filter: brightness(1.15); }
+    .btn:active { transform: scale(0.98); }
+    .btn-gold { background: linear-gradient(180deg, #ffd700, #eab308); color: #0a1420; border-color: #fde047; }
+    .btn-cyan { background: #143652; border-color: #38bdf8; color: #bae6fd; }
+    .btn-danger { background: #2d1219; border-color: #7f1d1d; color: #fca5a5; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .tab-group { display: flex; gap: 8px; }
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      border-color: var(--gold);
+      background: #2a210a;
+      color: var(--gold);
+    }
+    .progress-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: #0c1d2e;
+      border: 1px solid #264766;
+      padding: 7px 13px;
+      border-radius: 999px;
+    }
+
+    /* Weapon Selector Strip */
+    .weapon-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .weapon-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1.5px solid #243f5a;
+      background: #0d1c2b;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .weapon-chip:hover { border-color: #4b79a6; }
+    .weapon-chip.active {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, #2e230a, #172a3e);
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.18);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .chip-count { font-size: 10px; color: var(--muted); font-weight: 700; }
+
+    /* Editor Layout */
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 920px) { .editor-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 900;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #1e3852;
+    }
+    .opp-list { display: flex; flex-direction: column; gap: 7px; }
+    .opp-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: #0a1623;
+      border: 1px solid #1d354d;
+    }
+    .opp-name { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; min-width: 128px; }
+    .rating-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+    .rbtn {
+      border: 1.5px solid #263e56;
+      background: #102030;
+      color: #9cb5cc;
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .rbtn:hover { border-color: #6b91b8; color: #fff; }
+    .rbtn.sel-2 { background: rgba(16, 185, 129, 0.25); border-color: var(--good2); color: #6ee7b7; }
+    .rbtn.sel-1 { background: rgba(74, 222, 128, 0.18); border-color: var(--good1); color: #bbf7d0; }
+    .rbtn.sel-0 { background: rgba(100, 116, 139, 0.28); border-color: #94a3b8; color: #e2e8f0; }
+    .rbtn.sel--1 { background: rgba(251, 146, 60, 0.22); border-color: var(--bad1); color: #fed7aa; }
+    .rbtn.sel--2 { background: rgba(239, 68, 68, 0.26); border-color: var(--bad2); color: #fecaca; }
+
+    /* Live Tierlist Preview for Selected Weapon */
+    .bucket {
+      border-radius: 10px;
+      border: 1.5px solid #223b54;
+      background: #091420;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+    .bucket-head {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .pill-wrap { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
+    .mu-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+    .mu-pill.p2 { background: rgba(16, 185, 129, 0.22); border-color: #10b981; color: #a7f3d0; }
+    .mu-pill.p1 { background: rgba(74, 222, 128, 0.14); border-color: #4ade80; color: #dcfce7; }
+    .mu-pill.p0 { background: rgba(100, 116, 139, 0.16); border-color: #475569; color: #cbd5e1; }
+    .mu-pill.m1 { background: rgba(251, 146, 60, 0.18); border-color: #fb923c; color: #ffedd5; }
+    .mu-pill.m2 { background: rgba(239, 68, 68, 0.24); border-color: #ef4444; color: #fee2e2; }
+    .empty-hint { font-size: 11px; color: #5c7691; font-style: italic; }
+
+    /* Full Tierlist Board (All 15 Weapons side-by-side: Good vs Bad Matchups!) */
+    .tier-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 8px;
+    }
+    .tier-table th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      padding: 8px 12px;
+      color: var(--cyan);
+    }
+    .tier-row td {
+      background: #0c1a28;
+      border-top: 1.5px solid #223d57;
+      border-bottom: 1.5px solid #223d57;
+      padding: 10px 12px;
+      vertical-align: middle;
+    }
+    .tier-row td:first-child {
+      border-left: 1.5px solid #223d57;
+      border-radius: 10px 0 0 10px;
+      width: 175px;
+    }
+    .tier-row td:last-child {
+      border-right: 1.5px solid #223d57;
+      border-radius: 0 10px 10px 0;
+    }
+    .tier-weapon-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: none;
+      border: none;
+      color: #fff;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .tier-weapon-btn:hover { color: var(--gold); }
+
+    .brand-row { display: flex; align-items: center; gap: 14px; }
+    .brand-logo {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      flex-shrink: 0;
+    }
+    .merge-area {
+      width: 100%;
+      min-height: 150px;
+      background: #091420;
+      border: 1.5px solid #2a4866;
+      color: var(--text);
+      padding: 12px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
+    }
+    .merge-area:focus { border-color: var(--gold); }
+    @media (max-width: 640px) {
+      body { padding: 12px 10px 48px; }
+      h1 { font-size: 19px; }
+      .brand-logo { width: 42px; height: 42px; }
+      .actions { margin-left: 0; width: 100%; }
+      .actions .btn { flex: 1 1 auto; text-align: center; }
+      .rbtn { padding: 6px 7px; font-size: 10px; }
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #103324;
+      border: 2px solid #3dd68c;
+      color: #d1fae5;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-top">
+        <div class="brand-row">
+          <img src="./logo.png" alt="BPC" class="brand-logo" onerror="this.style.display='none'" />
+          <div>
+            <span class="badge">Pesquisa de Matchups — Brawlhalla</span>
+            <h1>Matriz de Matchups de Armas (15 Armas)</h1>
+            <p class="sub">
+              Classifique para cada arma quais matchups são <strong>Boas (+1 / +2)</strong>, <strong>Equilibradas (0)</strong> ou <strong>Ruins (-1 / -2)</strong>.
+              Quando terminar, clique em <strong>Copiar JSON pro Discord</strong> (cabe em 1 mensagem!) ou <strong>Baixar .json</strong> e mande de volta!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="meta-bar">
+        <div class="field">
+          <label for="proNick">Seu Nick</label>
+          <input id="proNick" type="text" placeholder="Ex: Wizz / yüz / Godly..." />
+        </div>
+        <div class="field">
+          <label for="proPeak">Peak ELO / Main (opcional)</label>
+          <input id="proPeak" type="text" placeholder="Ex: 2500+ • Priya / Sword" />
+        </div>
+        <label class="toggle-wrap" title="Se você marcar Sword > Axe (+1), automaticamente marca Axe < Sword (-1). Corta o trabalho pela metade!">
+          <input id="mirrorToggle" type="checkbox" checked />
+          <span><strong>Espelhar automático</strong> (A ganha de B ⇒ B perde de A)</span>
+        </label>
+
+        <div class="actions">
+          <button class="btn btn-gold" onclick="copyJson()">Copiar JSON pro Discord</button>
+          <button class="btn btn-cyan" onclick="copyReadableText()">Copiar Resumo Texto</button>
+          <button class="btn" onclick="downloadJson()">Baixar .json</button>
+          <button class="btn btn-danger" onclick="resetAll()">Zerar Tudo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab-group" style="flex-wrap:wrap;">
+        <button id="tabEditor" class="tab-btn active" onclick="setView('editor')">1. Preencher por Arma</button>
+        <button id="tabBoard" class="tab-btn" onclick="setView('board')">2. Visão Tierlist Completa</button>
+        <button id="tabMerge" class="tab-btn" onclick="setView('merge')">3. Combinar Respostas (Média)</button>
+      </div>
+      <div id="progressPill" class="progress-pill">0 / 105 pares definidos (demais = Even)</div>
+    </div>
+
+    <!-- VIEW 1: EDITOR BY WEAPON -->
+    <div id="viewEditor">
+      <div id="weaponStrip" class="weapon-strip"></div>
+
+      <div class="editor-grid">
+        <div class="card">
+          <div class="card-title">
+            <span id="selectedWeaponHeading">Sword vs Todas as Armas</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn" style="padding:5px 10px;font-size:11px;" onclick="stepWeapon(-1)">← Anterior</button>
+              <button class="btn btn-cyan" style="padding:5px 10px;font-size:11px;" onclick="stepWeapon(1)">Próxima →</button>
+            </div>
+          </div>
+          <div id="oppList" class="opp-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span id="previewTitle">Resumo de Matchups — Sword</span>
+          </div>
+          <div class="bucket" style="border-color:#10b981;">
+            <div class="bucket-head" style="color:#6ee7b7;">
+              <span>Matchups Boas (+2 Muito Boa / +1 Boa)</span>
+              <span id="cntGood">0</span>
+            </div>
+            <div id="bucketGood" class="pill-wrap"></div>
+          </div>
+          <div class="bucket" style="border-color:#475569;">
+            <div class="bucket-head" style="color:#cbd5e1;">
+              <span>Equilibradas (0 / Even)</span>
+              <span id="cntEven">0</span>
+            </div>
+            <div id="bucketEven" class="pill-wrap"></div>
+          </div>
+          <div class="bucket" style="border-color:#ef4444;">
+            <div class="bucket-head" style="color:#fca5a5;">
+              <span>Matchups Ruins (-1 Ruim / -2 Muito Ruim)</span>
+              <span id="cntBad">0</span>
+            </div>
+            <div id="bucketBad" class="pill-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: FULL TIERLIST BOARD (EACH WEAPON -> GOOD / BAD MATCHUPS) -->
+    <div id="viewBoard" class="hidden">
+      <div class="card" style="overflow-x:auto;">
+        <div class="card-title">
+          <span>Quadro Geral — Matchups Boas vs Matchups Ruins (clique na arma para editar)</span>
+        </div>
+        <table class="tier-table">
+          <thead>
+            <tr>
+              <th>Arma</th>
+              <th style="color:#6ee7b7;">Matchups Boas (+2 / +1)</th>
+              <th style="color:#fca5a5;">Matchups Ruins (-1 / -2)</th>
+              <th style="color:#94a3b8;">Equilibradas (0)</th>
+            </tr>
+          </thead>
+          <tbody id="tierBoardBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 3: COMBINE / AVERAGE MULTIPLE PRO RESPONSES -->
+    <div id="viewMerge" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Combinar Respostas de Vários Pros (Consenso / Média)</span>
+        </div>
+        <p class="sub" style="margin-bottom:12px;">
+          Cole abaixo os JSONs enviados pelos pros no Discord (pode colar vários um embaixo do outro, com ou sem <code>```json</code>) ou selecione arquivos <code>.json</code>. O site calcula a média automática e gera o consenso final!
+        </p>
+        <textarea id="mergeInput" class="merge-area" placeholder="Cole aqui 1 ou mais JSONs recebidos dos pros (compactos ou completos)..."></textarea>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;">
+          <button class="btn btn-gold" onclick="computeConsensus()">Calcular Consenso (Média)</button>
+          <label class="btn btn-cyan" style="display:inline-flex;align-items:center;gap:6px;">
+            Importar Arquivos .json
+            <input type="file" accept=".json,application/json" multiple style="display:none;" onchange="importJsonFiles(event)" />
+          </label>
+          <button id="btnApplyConsensus" class="btn hidden" onclick="applyConsensusToEditor()">Carregar Consenso no Editor</button>
+          <button id="btnDownloadConsensus" class="btn btn-gold hidden" onclick="downloadConsensusJson()">Baixar Consenso Final .json</button>
+          <span id="mergeStatus" style="font-size:12px;color:var(--cyan);font-weight:700;"></span>
+        </div>
+        <div id="consensusResultWrap" class="hidden" style="margin-top:16px;overflow-x:auto;">
+          <table class="tier-table">
+            <thead>
+              <tr>
+                <th>Arma</th>
+                <th style="color:#6ee7b7;">Consenso: Boas</th>
+                <th style="color:#fca5a5;">Consenso: Ruins</th>
+                <th style="color:#94a3b8;">Even</th>
+              </tr>
+            </thead>
+            <tbody id="consensusBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Copiado!</div>
+
+  <script>
+    const WEAPONS = [
+      { name: "Sword", color: "#38bdf8" },
+      { name: "Spear", color: "#60a5fa" },
+      { name: "Katars", color: "#f97316" },
+      { name: "Gauntlets", color: "#fb7185" },
+      { name: "Scythe", color: "#c084fc" },
+      { name: "Bow", color: "#4ade80" },
+      { name: "Hammer", color: "#facc15" },
+      { name: "Axe", color: "#ef4444" },
+      { name: "Rocket Lance", color: "#f59e0b" },
+      { name: "Blasters", color: "#22d3ee" },
+      { name: "Cannon", color: "#fb923c" },
+      { name: "Orb", color: "#a78bfa" },
+      { name: "Greatsword", color: "#94a3b8" },
+      { name: "Battle Boots", color: "#ec4899" },
+      { name: "Chakram", color: "#2dd4bf" }
+    ];
+    const COLOR_BY_NAME = Object.fromEntries(WEAPONS.map(w => [w.name, w.color]));
+    const STORAGE_KEY = "bpc_weapon_matchups_survey_v1";
+
+    // matrix[wA][wB] in {-2, -1, 0, 1, 2}
+    let matrix = {};
+    let selectedIdx = 0;
+    let currentView = "editor";
+
+    function initEmptyMatrix() {
+      const m = {};
+      for (const a of WEAPONS) {
+        m[a.name] = {};
+        for (const b of WEAPONS) {
+          if (a.name !== b.name) m[a.name][b.name] = 0;
+        }
+      }
+      return m;
+    }
+
+    function loadState() {
+      matrix = initEmptyMatrix();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.nick) document.getElementById("proNick").value = parsed.nick;
+        if (parsed.peak) document.getElementById("proPeak").value = parsed.peak;
+        if (parsed.matrix) {
+          for (const a of WEAPONS) {
+            for (const b of WEAPONS) {
+              if (a.name !== b.name && typeof parsed.matrix?.[a.name]?.[b.name] === "number") {
+                matrix[a.name][b.name] = parsed.matrix[a.name][b.name];
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          nick: document.getElementById("proNick").value.trim(),
+          peak: document.getElementById("proPeak").value.trim(),
+          matrix
+        }));
+      } catch (e) {}
+    }
+
+    document.getElementById("proNick").addEventListener("input", saveState);
+    document.getElementById("proPeak").addEventListener("input", saveState);
+
+    function setRating(wA, wB, val) {
+      matrix[wA][wB] = val;
+      if (document.getElementById("mirrorToggle").checked) {
+        matrix[wB][wA] = -val;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function setView(v) {
+      currentView = v;
+      document.getElementById("viewEditor").classList.toggle("hidden", v !== "editor");
+      document.getElementById("viewBoard").classList.toggle("hidden", v !== "board");
+      document.getElementById("viewMerge").classList.toggle("hidden", v !== "merge");
+      document.getElementById("tabEditor").classList.toggle("active", v === "editor");
+      document.getElementById("tabBoard").classList.toggle("active", v === "board");
+      document.getElementById("tabMerge").classList.toggle("active", v === "merge");
+      renderAll();
+    }
+
+    function stepWeapon(delta) {
+      selectedIdx = (selectedIdx + delta + WEAPONS.length) % WEAPONS.length;
+      renderAll();
+    }
+
+    function jumpToWeapon(name) {
+      const idx = WEAPONS.findIndex(w => w.name === name);
+      if (idx >= 0) {
+        selectedIdx = idx;
+        setView("editor");
+      }
+    }
+
+    function pillHtml(name, score) {
+      const cls = score === 2 ? "p2" : score === 1 ? "p1" : score === 0 ? "p0" : score === -1 ? "m1" : "m2";
+      const tag = score === 2 ? "++" : score === 1 ? "+" : score === -1 ? "-" : score === -2 ? "--" : "";
+      return `<span class="mu-pill ${cls}"><span class="dot" style="width:7px;height:7px;background:${COLOR_BY_NAME[name]}"></span>${name}${tag ? ` <strong style="opacity:.9">${tag}</strong>` : ""}</span>`;
+    }
+
+    function renderAll() {
+      // Count non-zero unordered pairs
+      let nonZeroPairs = 0;
+      for (let i = 0; i < WEAPONS.length; i++) {
+        for (let j = i + 1; j < WEAPONS.length; j++) {
+          const a = WEAPONS[i].name, b = WEAPONS[j].name;
+          if (matrix[a][b] !== 0 || matrix[b][a] !== 0) nonZeroPairs++;
+        }
+      }
+      document.getElementById("progressPill").textContent =
+        `${nonZeroPairs} / 105 pares classificados (não marcados = Even)`;
+
+      // Weapon selector strip
+      const strip = document.getElementById("weaponStrip");
+      strip.innerHTML = WEAPONS.map((w, idx) => {
+        const nonZero = Object.values(matrix[w.name]).filter(v => v !== 0).length;
+        return `
+          <button class="weapon-chip ${idx === selectedIdx ? "active" : ""}" onclick="selectedIdx=${idx};renderAll()">
+            <span style="display:flex;align-items:center;gap:7px;">
+              <span class="dot" style="background:${w.color}"></span>
+              <span>${w.name}</span>
+            </span>
+            <span class="chip-count">${nonZero}/14</span>
+          </button>
+        `;
+      }).join("");
+
+      const cur = WEAPONS[selectedIdx];
+      document.getElementById("selectedWeaponHeading").innerHTML =
+        `<span style="display:flex;align-items:center;gap:8px;"><span class="dot" style="width:12px;height:12px;background:${cur.color}"></span>${cur.name} vs Todas as Armas</span>`;
+      document.getElementById("previewTitle").textContent = `Tierlist da ${cur.name}`;
+
+      // Opponent rows
+      const oppEl = document.getElementById("oppList");
+      const ratings = [
+        { v: 2, lbl: "++ Muito Boa" },
+        { v: 1, lbl: "+ Boa" },
+        { v: 0, lbl: "= Even" },
+        { v: -1, lbl: "- Ruim" },
+        { v: -2, lbl: "-- Muito Ruim" }
+      ];
+      oppEl.innerHTML = WEAPONS.filter(w => w.name !== cur.name).map(opp => {
+        const val = matrix[cur.name][opp.name];
+        const btns = ratings.map(r =>
+          `<button class="rbtn ${val === r.v ? `sel-${r.v}` : ""}" onclick="setRating('${cur.name}','${opp.name}',${r.v})">${r.lbl}</button>`
+        ).join("");
+        return `
+          <div class="opp-row">
+            <div class="opp-name">
+              <span class="dot" style="background:${opp.color}"></span>
+              <span>vs ${opp.name}</span>
+            </div>
+            <div class="rating-btns">${btns}</div>
+          </div>
+        `;
+      }).join("");
+
+      // Preview buckets
+      const entries = Object.entries(matrix[cur.name]);
+      const good = entries.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+      const even = entries.filter(([, v]) => v === 0);
+      const bad = entries.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]);
+
+      document.getElementById("cntGood").textContent = good.length;
+      document.getElementById("cntEven").textContent = even.length;
+      document.getElementById("cntBad").textContent = bad.length;
+
+      document.getElementById("bucketGood").innerHTML = good.length
+        ? good.map(([n, v]) => pillHtml(n, v)).join("")
+        : `<span class="empty-hint">Nenhuma marcada ainda</span>`;
+      document.getElementById("bucketEven").innerHTML = even.length
+        ? even.map(([n, v]) => pillHtml(n, v)).join("")
+        : `<span class="empty-hint">Nenhuma</span>`;
+      document.getElementById("bucketBad").innerHTML = bad.length
+        ? bad.map(([n, v]) => pillHtml(n, v)).join("")
+        : `<span class="empty-hint">Nenhuma marcada ainda</span>`;
+
+      // Full Tierlist Board
+      if (currentView === "board") {
+        const tbody = document.getElementById("tierBoardBody");
+        tbody.innerHTML = WEAPONS.map(w => {
+          const ents = Object.entries(matrix[w.name]);
+          const g = ents.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+          const b = ents.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]);
+          const e = ents.filter(([, v]) => v === 0);
+          return `
+            <tr class="tier-row">
+              <td>
+                <button class="tier-weapon-btn" onclick="jumpToWeapon('${w.name}')">
+                  <span class="dot" style="width:12px;height:12px;background:${w.color}"></span>
+                  <span>${w.name}</span>
+                </button>
+              </td>
+              <td><div class="pill-wrap">${g.length ? g.map(([n, v]) => pillHtml(n, v)).join("") : '<span class="empty-hint">—</span>'}</div></td>
+              <td><div class="pill-wrap">${b.length ? b.map(([n, v]) => pillHtml(n, v)).join("") : '<span class="empty-hint">—</span>'}</div></td>
+              <td><div class="pill-wrap">${e.length ? e.map(([n, v]) => pillHtml(n, v)).join("") : '<span class="empty-hint">—</span>'}</div></td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function buildExportPayload() {
+      const compact = {};
+      for (const w of WEAPONS) {
+        const good = [];
+        const bad = [];
+        for (const [opp, val] of Object.entries(matrix[w.name])) {
+          if (val > 0) good.push({ weapon: opp, score: val });
+          else if (val < 0) bad.push({ weapon: opp, score: val });
+        }
+        compact[w.name] = {
+          good: good.sort((a, b) => b.score - a.score),
+          bad: bad.sort((a, b) => a.score - b.score),
+          scores: matrix[w.name]
+        };
+      }
+      return {
+        schema: "bpc-weapon-matchups-v1",
+        author: document.getElementById("proNick").value.trim() || "Anonimo",
+        peak_elo: document.getElementById("proPeak").value.trim() || "",
+        exported_at: new Date().toISOString(),
+        scale: { "2": "Muito Boa", "1": "Boa", "0": "Even", "-1": "Ruim", "-2": "Muito Ruim" },
+        matchups: compact
+      };
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function buildCompactDiscordPayload() {
+      const m = {};
+      for (const w of WEAPONS) {
+        const nz = {};
+        for (const [opp, val] of Object.entries(matrix[w.name])) {
+          if (val !== 0) nz[opp] = val;
+        }
+        if (Object.keys(nz).length > 0) m[w.name] = nz;
+      }
+      return {
+        v: 1,
+        nick: document.getElementById("proNick").value.trim() || "Anonimo",
+        peak: document.getElementById("proPeak").value.trim() || "",
+        m
+      };
+    }
+
+    async function copyJson() {
+      const compact = JSON.stringify(buildCompactDiscordPayload());
+      try {
+        await navigator.clipboard.writeText("```json\n" + compact + "\n```");
+        showToast(`JSON compacto copiado (${compact.length} chars)! Só colar no Discord!`);
+      } catch {
+        downloadJson();
+      }
+    }
+
+    let lastConsensus = null;
+
+    function extractScoresMap(obj) {
+      const out = initEmptyMatrix();
+      if (!obj || typeof obj !== "object") return null;
+      if (obj.m && typeof obj.m === "object") {
+        for (const a of WEAPONS) {
+          const row = obj.m[a.name];
+          if (!row || typeof row !== "object") continue;
+          for (const b of WEAPONS) {
+            if (a.name !== b.name && typeof row[b.name] === "number") {
+              out[a.name][b.name] = Math.max(-2, Math.min(2, Math.round(row[b.name])));
+            }
+          }
+        }
+        return { author: obj.nick || "Pro", matrix: out };
+      }
+      if (obj.matchups && typeof obj.matchups === "object") {
+        for (const a of WEAPONS) {
+          const entry = obj.matchups[a.name];
+          const sc = entry?.scores || entry;
+          if (!sc || typeof sc !== "object") continue;
+          for (const b of WEAPONS) {
+            if (a.name !== b.name && typeof sc[b.name] === "number") {
+              out[a.name][b.name] = Math.max(-2, Math.min(2, Math.round(sc[b.name])));
+            }
+          }
+        }
+        return { author: obj.author || "Pro", matrix: out };
+      }
+      return null;
+    }
+
+    function parseMultipleJsons(rawText) {
+      const cleaned = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
+      const found = [];
+      let depth = 0, start = -1, inStr = false, esc = false;
+      for (let i = 0; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        if (inStr) {
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === "\"") inStr = false;
+          continue;
+        }
+        if (ch === "\"") { inStr = true; continue; }
+        if (ch === "{") {
+          if (depth === 0) start = i;
+          depth++;
+        } else if (ch === "}") {
+          depth--;
+          if (depth === 0 && start >= 0) {
+            try {
+              const parsed = JSON.parse(cleaned.slice(start, i + 1));
+              const ex = extractScoresMap(parsed);
+              if (ex) found.push(ex);
+            } catch {}
+            start = -1;
+          }
+        }
+      }
+      return found;
+    }
+
+    function computeConsensus() {
+      const raw = document.getElementById("mergeInput").value;
+      const items = parseMultipleJsons(raw);
+      if (!items.length) {
+        showToast("Nenhum JSON válido encontrado na caixa!");
+        return;
+      }
+      const avgRaw = {};
+      const avgRounded = initEmptyMatrix();
+      for (const a of WEAPONS) {
+        avgRaw[a.name] = {};
+        for (const b of WEAPONS) {
+          if (a.name === b.name) continue;
+          const mean = items.reduce((s, it) => s + (it.matrix[a.name][b.name] || 0), 0) / items.length;
+          avgRaw[a.name][b.name] = Math.round(mean * 100) / 100;
+          avgRounded[a.name][b.name] = Math.max(-2, Math.min(2, Math.round(mean)));
+        }
+      }
+      lastConsensus = {
+        schema: "bpc-weapon-matchups-consensus-v1",
+        contributors: items.map(i => i.author),
+        count: items.length,
+        generated_at: new Date().toISOString(),
+        averages: avgRaw,
+        rounded: avgRounded
+      };
+      document.getElementById("mergeStatus").textContent =
+        `${items.length} resposta(s) combinada(s): ${items.map(i => i.author).join(", ")}`;
+      document.getElementById("btnApplyConsensus").classList.remove("hidden");
+      document.getElementById("btnDownloadConsensus").classList.remove("hidden");
+      document.getElementById("consensusResultWrap").classList.remove("hidden");
+
+      const tbody = document.getElementById("consensusBody");
+      tbody.innerHTML = WEAPONS.map(w => {
+        const ents = Object.entries(avgRounded[w.name]);
+        const g = ents.filter(([, v]) => v > 0).sort((a, b) => (avgRaw[w.name][b[0]] - avgRaw[w.name][a[0]]));
+        const b = ents.filter(([, v]) => v < 0).sort((a, b) => (avgRaw[w.name][a[0]] - avgRaw[w.name][b[0]]));
+        const e = ents.filter(([, v]) => v === 0);
+        return `
+          <tr class="tier-row">
+            <td><span class="tier-weapon-btn" style="cursor:default;"><span class="dot" style="width:12px;height:12px;background:${w.color}"></span><span>${w.name}</span></span></td>
+            <td><div class="pill-wrap">${g.length ? g.map(([n, v]) => pillHtml(n, v)).join("") : '<span class="empty-hint">—</span>'}</div></td>
+            <td><div class="pill-wrap">${b.length ? b.map(([n, v]) => pillHtml(n, v)).join("") : '<span class="empty-hint">—</span>'}</div></td>
+            <td><div class="pill-wrap">${e.length ? e.map(([n, v]) => pillHtml(n, v)).join("") : '<span class="empty-hint">—</span>'}</div></td>
+          </tr>
+        `;
+      }).join("");
+      showToast(`Consenso calculado com ${items.length} pro(s)!`);
+    }
+
+    async function importJsonFiles(ev) {
+      const files = Array.from(ev.target.files || []);
+      if (!files.length) return;
+      const chunks = [];
+      for (const f of files) {
+        chunks.push(await f.text());
+      }
+      const ta = document.getElementById("mergeInput");
+      ta.value = (ta.value.trim() ? ta.value.trim() + "\n\n" : "") + chunks.join("\n\n");
+      computeConsensus();
+    }
+
+    function applyConsensusToEditor() {
+      if (!lastConsensus) return;
+      matrix = JSON.parse(JSON.stringify(lastConsensus.rounded));
+      document.getElementById("proNick").value = `Consenso (${lastConsensus.count} pros)`;
+      saveState();
+      setView("board");
+      showToast("Consenso carregado no editor!");
+    }
+
+    function downloadConsensusJson() {
+      if (!lastConsensus) return;
+      const blob = new Blob([JSON.stringify(lastConsensus, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bpc_matchups_consenso_${lastConsensus.count}_pros.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Arquivo de consenso baixado!");
+    }
+
+    async function copyReadableText() {
+      const nick = document.getElementById("proNick").value.trim() || "Anônimo";
+      const lines = [`**Matchups de Armas — ${nick}**`];
+      for (const w of WEAPONS) {
+        const ents = Object.entries(matrix[w.name]);
+        const g = ents.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n}(+${v})`).join(", ") || "—";
+        const b = ents.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]).map(([n, v]) => `${n}(${v})`).join(", ") || "—";
+        lines.push(`• **${w.name}** | ✅ Boas: ${g} | ❌ Ruins: ${b}`);
+      }
+      try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        showToast("Resumo em texto copiado pro Discord!");
+      } catch {
+        showToast("Não foi possível copiar automaticamente — use Baixar .json.");
+      }
+    }
+
+    function downloadJson() {
+      const data = buildExportPayload();
+      const safeName = (data.author || "pro").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bpc_matchups_${safeName}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Arquivo bpc_matchups_${safeName}.json baixado!`);
+    }
+
+    function resetAll() {
+      if (!confirm("Zerar todas as matchups preenchidas?")) return;
+      matrix = initEmptyMatrix();
+      saveState();
+      renderAll();
+      showToast("Todas as matchups foram zeradas para Even (0).");
+    }
+
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
